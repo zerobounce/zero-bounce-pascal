@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.1.0] - 2026-12-03
+
 ### Added
 
 - `TZbValidateOptions.AwaitDomainInfo` (`Integer`, last in the record, after `UsePost`; -1 omit, 0 false, 1 true; `ZbDefaultValidateOptions` sets -1): sent as `await=true|false` on `ZbValidateEmail`, over GET and over the POST form, only when set. It only takes effect with `DomainInfo = 1` and can add up to about 30 s; keep the HTTP timeout at 60 s or more. It is never sent on `ZbBatchValidateEmails`. A record built without `ZbDefaultValidateOptions` must set it to -1.
@@ -269,7 +271,8 @@ Read the **Breaking** entries under Changed before upgrading. In short: call `ZB
 
 - Full Pascal/Delphi SDK: validation, batch, bulk, AI scoring, find email, domain search, credits, API usage, and activity data.
 
-[Unreleased]: https://github.com/zerobounce/zero-bounce-pascal/compare/v4.0.0...HEAD
+[Unreleased]: https://github.com/zerobounce/zero-bounce-pascal/compare/v4.1.0...HEAD
+[4.1.0]: https://github.com/zerobounce/zero-bounce-pascal/compare/v4.0.0...v4.1.0
 [4.0.0]: https://github.com/zerobounce/zero-bounce-pascal/compare/v3.0.1...v4.0.0
 [3.0.1]: https://github.com/zerobounce/zero-bounce-pascal/compare/v3.0.0...v3.0.1
 [3.0.0]: https://github.com/zerobounce/zero-bounce-pascal/compare/v2.2.0...v3.0.0
