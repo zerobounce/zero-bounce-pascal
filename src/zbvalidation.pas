@@ -29,6 +29,10 @@ type
           before any request is sent. }
         CallbackUrl: String;
         UsePost: Integer;
+        { -1 omit, 0 false, 1 true. Single validate only, never sent on the
+          batch. It only takes effect with DomainInfo = 1 and can add up to
+          about 30 s, so keep the HTTP timeout at 60 s or more. }
+        AwaitDomainInfo: Integer;
     end;
 
 procedure Register;
@@ -86,6 +90,7 @@ implementation
         Result.ActivityData := -1;
         Result.VerifyPlus := -1;
         Result.DomainInfo := -1;
+        Result.AwaitDomainInfo := -1;
         Result.GreylistProcessing := -1;
         Result.CallbackUrl := '';
         Result.UsePost := -1;
@@ -219,6 +224,11 @@ implementation
                 UrlToAccess := Concat(UrlToAccess, '&domain_info=false')
             else
                 UrlToAccess := Concat(UrlToAccess, '&domain_info=true');
+        if Options.AwaitDomainInfo >= 0 then
+            if Options.AwaitDomainInfo = 0 then
+                UrlToAccess := Concat(UrlToAccess, '&await=false')
+            else
+                UrlToAccess := Concat(UrlToAccess, '&await=true');
         if Options.GreylistProcessing >= 0 then
             if Options.GreylistProcessing = 0 then
                 UrlToAccess := Concat(UrlToAccess, '&greylist_processing=false')
@@ -250,6 +260,11 @@ implementation
                     FormBody := Concat(FormBody, '&domain_info=false')
                 else
                     FormBody := Concat(FormBody, '&domain_info=true');
+            if Options.AwaitDomainInfo >= 0 then
+                if Options.AwaitDomainInfo = 0 then
+                    FormBody := Concat(FormBody, '&await=false')
+                else
+                    FormBody := Concat(FormBody, '&await=true');
             if Options.GreylistProcessing >= 0 then
                 if Options.GreylistProcessing = 0 then
                     FormBody := Concat(FormBody, '&greylist_processing=false')

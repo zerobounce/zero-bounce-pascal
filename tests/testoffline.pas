@@ -4038,8 +4038,8 @@ end;
 function ModelFieldNames: TStringList;
 const
   UNITS: array[0..3] of String = ('zbstructures.pas', 'zbgeneric.pas', 'zbvalidation.pas', 'zbbulk.pas');
-  READERS: array[0..6] of String = ('GetString(''', 'GetInteger(''', 'GetBoolean(''', 'GetArray(''',
-    'GetRequiredString(''', 'GetOptionalArray(''', 'GetMessageText(''');
+  READERS: array[0..7] of String = ('GetString(''', 'GetInteger(''', 'GetBoolean(''', 'GetArray(''',
+    'GetRequiredString(''', 'GetOptionalArray(''', 'GetOptionalObject(''', 'GetMessageText(''');
 var
   SrcDir, Text, Name: String;
   Source: TStringList;
@@ -4075,6 +4075,9 @@ begin
     Source.Free;
   end;
   Result.Add('score');
+  { Read through a helper that takes the key as a variable. }
+  Result.Add('integrations');
+  Result.Add('services');
 end;
 
 { A JSON object every typed call takes, with Field (and a row of each list
@@ -4089,7 +4092,7 @@ const
     'upload_date', '"2023-04-26T17:52:23Z"', 'complete_percentage', '"100%"');
 var
   I: Integer;
-  Wrong, Row, Small: String;
+  Wrong, Row, Small, Integrations, Services: String;
 begin
   Wrong := '';
   if WithField then
@@ -4122,6 +4125,19 @@ begin
     Result := Result + ',"errors":[' + Small + ']';
   if not WithField or (Field <> 'other_domain_formats') then
     Result := Result + ',"other_domain_formats":[' + Small + ']';
+  { domain_detected_services is an object of two lists of entries (name, key,
+    category); integrations and services live inside it, not at the top. }
+  if not WithField or (Field <> 'domain_detected_services') then
+  begin
+    Integrations := '[' + Small + ']';
+    Services := '[' + Small + ']';
+    if WithField and (Field = 'integrations') then
+      Integrations := Value;
+    if WithField and (Field = 'services') then
+      Services := Value;
+    Result := Result + ',"domain_detected_services":{"integrations":' + Integrations +
+      ',"services":' + Services + '}';
+  end;
   Result := Result + '}';
 end;
 

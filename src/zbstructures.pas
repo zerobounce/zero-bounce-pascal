@@ -44,6 +44,9 @@ type
         { The array field Key, or nil when it is missing or null: an optional
           list reads as empty. Raises for any other JSON type. }
         function GetOptionalArray(Key: String): TJSONArray;
+        { The object field Key, or nil when it is missing or null. Raises for
+          any other JSON type. }
+        function GetOptionalObject(Key: String): TJSONObject;
         { A message field: a JSON string as it is, a list of strings joined
           with a line feed, or '' for a missing or null field. }
         function GetMessageText(Key: String): String;
@@ -99,6 +102,19 @@ type
         HasScore: Boolean;
     end;
 
+    TZbDetectedService = record
+        Name: String;
+        Key: String;
+        Category: String;
+    end;
+    TZbDetectedServiceArray = array of TZbDetectedService;
+
+    { Returned with domain_info and await_domain_info. }
+    TZbDomainDetectedServices = record
+        Integrations: TZbDetectedServiceArray;
+        Services: TZbDetectedServiceArray;
+    end;
+
     TZbValidationResult = record
         Address: String;
         Status: String;
@@ -128,6 +144,9 @@ type
         { The API's "Message" key, returned instead of a result while a
           greylist retry is still running. }
         Message: String;
+        { False when domain_detected_services is absent or null. }
+        HasDomainDetectedServices: Boolean;
+        DomainDetectedServices: TZbDomainDetectedServices;
     end;
 
     TZbBatchError = record
@@ -914,6 +933,28 @@ implementation
         Result := TJSONArray(JValue);
     end;
 
+    function TZbJson.GetOptionalObject(Key: String): TJSONObject;
+    var
+        JValue: TZbJSONValue;
+    begin
+        Result := nil;
+        JValue := GetValue(Key);
+        if JValue = nil then
+            Exit;
+        {$IFDEF FPC}
+        if JValue.IsNull then
+            Exit;
+        if JValue.JSONType <> jtObject then
+            ZbRaiseFieldType(Key);
+        {$ELSE}
+        if JValue.Null then
+            Exit;
+        if not (JValue is TJSONObject) then
+            ZbRaiseFieldType(Key);
+        {$ENDIF}
+        Result := TJSONObject(JValue);
+    end;
+
     function TZbJson.GetMessageText(Key: String): String;
     var
         JValue: TZbJSONValue;
@@ -1145,7 +1186,45 @@ implementation
         end;
     end;
 
+    function ZbDetectedServiceListFromJson(Parent: TZbJson; const Key: String): TZbDetectedServiceArray;
+    var
+        JArray: TJSONArray;
+        IIndex: Integer;
+        AListItem: TJSONObject;
+        Wrap: TZbJson;
+    begin
+        Result := nil;
+        { A missing or null list is empty. }
+        JArray := Parent.GetOptionalArray(Key);
+        if (JArray = nil) or (JArray.Count = 0) then
+            Exit;
+        SetLength(Result, JArray.Count);
+        for IIndex := 0 to JArray.Count - 1 do
+        begin
+            {$IFDEF FPC}
+            if JArray.Items[IIndex].JSONType <> jtObject then
+                ZbRaiseFieldType(Key);
+            AListItem := JArray.Objects[IIndex];
+            {$ELSE}
+            if not (JArray[IIndex] is TJSONObject) then
+                ZbRaiseFieldType(Key);
+            AListItem := JArray[IIndex] as TJSONObject;
+            {$ENDIF}
+            Wrap := TZbJson.CreateWrap(AListItem);
+            try
+                Result[IIndex].Name := Wrap.GetString('name');
+                Result[IIndex].Key := Wrap.GetString('key');
+                Result[IIndex].Category := Wrap.GetString('category');
+            finally
+                Wrap.Free;
+            end;
+        end;
+    end;
+
     function ZbValidationFromJson(JsonObj: TZbJSon): TZbValidationResult;
+    var
+        DetectedObj: TJSONObject;
+        DetectedWrap: TZbJson;
 
         function ExtractDateTime(DateString: String): TDateTime;
         var
@@ -1264,6 +1343,23 @@ implementation
 
         Result.DomainWebsiteExists := JsonObj.GetString('domain_website_exists');
         Result.DomainRegistrantCompanyName := JsonObj.GetString('domain_registrant_company_name');
+        Result.HasDomainDetectedServices := False;
+        Result.DomainDetectedServices.Integrations := nil;
+        Result.DomainDetectedServices.Services := nil;
+        DetectedObj := JsonObj.GetOptionalObject('domain_detected_services');
+        if DetectedObj <> nil then
+        begin
+            DetectedWrap := TZbJson.CreateWrap(DetectedObj);
+            try
+                Result.HasDomainDetectedServices := True;
+                Result.DomainDetectedServices.Integrations :=
+                    ZbDetectedServiceListFromJson(DetectedWrap, 'integrations');
+                Result.DomainDetectedServices.Services :=
+                    ZbDetectedServiceListFromJson(DetectedWrap, 'services');
+            finally
+                DetectedWrap.Free;
+            end;
+        end;
         { Note the capital M: that is the key the API uses. }
         Result.Message := JsonObj.GetString('Message');
     end;

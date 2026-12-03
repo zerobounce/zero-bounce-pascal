@@ -34,6 +34,16 @@ The methods implemented in this library can raise `ZbException`.
     - `ZbScoreEmail` / `ZbScoreEmailPost` (return `TZbScoreEmailResult`) - real-time AI scoring over GET or POST
 - __ZbValidation__ - fetch validation information about emails
     - `ZbValidateEmail` (returns `TZbValidationResult`) - validate one email
+    - `ZbValidateEmail(Email, Ip, Options)` with `TZbValidateOptions` (start from `ZbDefaultValidateOptions`): `DomainInfo := 1` fills `DomainWebsiteExists` (`"true"`, `"false"` or `"unchecked"`) and `DomainRegistrantCompanyName` (a name, or `"not_found"`). `AwaitDomainInfo` (-1 omit, 0, 1; sent as `await`) only takes effect with `DomainInfo = 1`, waits for the slow WHOIS and website lookups, and can add up to about 30 s, so keep the HTTP timeout at 60 s or more (the default is 120 s). It is sent on single validate only, never on `ZbBatchValidateEmails`. The result carries `HasDomainDetectedServices` and `DomainDetectedServices` (`Integrations` and `Services`, each an array of `TZbDetectedService` with `Name`, `Key` and `Category`); `HasDomainDetectedServices` is `False` when the API sends `null` or no field:
+      ```pascal
+      Options := ZbDefaultValidateOptions;
+      Options.DomainInfo := 1;
+      Options.AwaitDomainInfo := 1;
+      Result := ZbValidateEmail('user@example.com', '', Options);
+      if Result.HasDomainDetectedServices then
+        for I := 0 to High(Result.DomainDetectedServices.Services) do
+          WriteLn(Result.DomainDetectedServices.Services[I].Name);
+      ```
     - `ZbBatchValidateEmails` (returns `TZBBatchValidation`) - validate a list of emails
 - __ZbBulk__ - bulk email validation or AI scoring (bulk base URL: `https://bulkapi.zerobounce.net/v2`; see [v2 send file](https://www.zerobounce.net/docs/email-validation-api-quickstart/v2-send-file), [v2 file status](https://www.zerobounce.net/docs/email-validation-api-quickstart/v2-file-status), [v2 get file](https://www.zerobounce.net/docs/email-validation-api-quickstart/v2-get-file))
     - `TZbBulkParams` - column indexes and flags for file submit; set `AllowPhase2Specified` and `AllowPhase2` to send `allow_phase_2` on **validation** sendfile only (not AI scoring), and `RemoveDuplicate` for `remove_duplicate`, which is always sent (as in 3.0.x; `False` in a zero-filled record; `RemoveDuplicateSpecified` has no effect). `ReturnUrl`, last in the record, is sent as `return_url` when it is not empty.

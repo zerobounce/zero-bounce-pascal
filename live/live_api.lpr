@@ -363,6 +363,7 @@ begin
     Options.ActivityData := 1;
     Options.VerifyPlus := 1;
     Options.DomainInfo := 1;
+    Options.AwaitDomainInfo := 1;
     Options.GreylistProcessing := 1;
     Options.CallbackUrl := CALLBACK;
     ZbValidateEmail(SANDBOX, '', Options);

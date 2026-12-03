@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `TZbValidateOptions.AwaitDomainInfo` (`Integer`, last in the record, after `UsePost`; -1 omit, 0 false, 1 true; `ZbDefaultValidateOptions` sets -1): sent as `await=true|false` on `ZbValidateEmail`, over GET and over the POST form, only when set. It only takes effect with `DomainInfo = 1` and can add up to about 30 s; keep the HTTP timeout at 60 s or more. It is never sent on `ZbBatchValidateEmails`. A record built without `ZbDefaultValidateOptions` must set it to -1.
+- `TZbValidationResult.DomainDetectedServices` (`TZbDomainDetectedServices`: `Integrations` and `Services`, arrays of `TZbDetectedService` with `Name`, `Key` and `Category`) and `HasDomainDetectedServices` (both appended after `Message`), which is `False` when `domain_detected_services` is `null` or absent. Batch rows carry it too. A field of the wrong JSON type raises, as for every other field. `TZbJson.GetOptionalObject` reads an optional object.
+- Documented the `domain_website_exists` values (`"true"`, `"false"`, `"unchecked"`) and that `domain_registrant_company_name` can be `"not_found"`.
+
 ## [4.0.0] - 2026-11-17
 
 ### Breaking

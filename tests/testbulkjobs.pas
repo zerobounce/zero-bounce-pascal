@@ -28,6 +28,10 @@ type
     published
         procedure TestValidateSendsTheNewOptionsOnlyWhenSet;
         procedure TestValidatePostSendsTheSameFieldsAsAForm;
+        procedure TestAwaitDomainInfoIsSentOnlyWhenSetOnGetAndPost;
+        procedure TestAwaitDomainInfoIsNeverSentOnTheBatch;
+        procedure TestDomainDetectedServicesParsesAllShapes;
+        procedure TestDomainDetectedServicesRejectsWrongTypes;
         procedure TestCallbackUrlWithoutGreylistProcessingSendsNoRequest;
         procedure TestValidateTimeoutOutsideRangeSendsNoRequest;
         procedure TestGreylistMessageLandsOnTheResult;
@@ -122,6 +126,7 @@ begin
     RefuteQueryField('timeout');
     RefuteQueryField('activity_data');
     RefuteQueryField('domain_info');
+    RefuteQueryField('await');
     RefuteQueryField('greylist_processing');
     RefuteQueryField('callback_url');
 
@@ -156,6 +161,109 @@ begin
     AssertEquals('POST', ZbLastRequestMethod);
     AssertBodyField('email', 'a@example.com');
     AssertBodyField('domain_info', 'true');
+end;
+
+procedure TTestBulkJobs.TestAwaitDomainInfoIsSentOnlyWhenSetOnGetAndPost;
+var
+    Options: TZbValidateOptions;
+begin
+    MockOk('{"address":"a@example.com","status":"valid"}');
+
+    Options := ZbDefaultValidateOptions;
+    AssertEquals(-1, Options.AwaitDomainInfo);
+    ZbValidateEmail('a@example.com', '', Options);
+    RefuteQueryField('await');
+
+    Options.DomainInfo := 1;
+    Options.AwaitDomainInfo := 1;
+    ZbValidateEmail('a@example.com', '', Options);
+    AssertQueryField('await', 'true');
+    Options.AwaitDomainInfo := 0;
+    ZbValidateEmail('a@example.com', '', Options);
+    AssertQueryField('await', 'false');
+
+    Options := ZbDefaultValidateOptions;
+    Options.UsePost := 1;
+    ZbValidateEmail('a@example.com', '', Options);
+    AssertEquals('POST', ZbLastRequestMethod);
+    RefuteBodyField('await');
+    Options.AwaitDomainInfo := 1;
+    ZbValidateEmail('a@example.com', '', Options);
+    AssertBodyField('await', 'true');
+    Options.AwaitDomainInfo := 0;
+    ZbValidateEmail('a@example.com', '', Options);
+    AssertBodyField('await', 'false');
+end;
+
+procedure TTestBulkJobs.TestAwaitDomainInfoIsNeverSentOnTheBatch;
+var
+    Options: TZbValidateOptions;
+    Emails: array of TZbEmailAndIp;
+begin
+    Options := ZbDefaultValidateOptions;
+    Options.DomainInfo := 1;
+    Options.AwaitDomainInfo := 1;
+    SetLength(Emails, 1);
+    Emails[0].Email := 'a@example.com';
+    Emails[0].Ip := '';
+    AssertTrue(
+        'the batch body must not carry await',
+        Pos('await', ZbBatchRequestBodyFromEmails(Emails, Options)) = 0
+    );
+end;
+
+procedure TTestBulkJobs.TestDomainDetectedServicesParsesAllShapes;
+const
+    HEAD = '{"address":"a@example.com","status":"valid"';
+var
+    V: TZbValidationResult;
+begin
+    V := ZbValidationFromJson(HEAD
+        + ',"domain_detected_services":{"integrations":[{"name":"Stripe","key":"stripe",'
+        + '"category":"Developer & Cloud"}],"services":[{"name":"Zendesk","key":"zendesk",'
+        + '"category":"Email & Messaging"},{"name":"Miro","key":"miro","category":"Productivity"}]}}');
+    AssertTrue(V.HasDomainDetectedServices);
+    AssertEquals(1, Length(V.DomainDetectedServices.Integrations));
+    AssertEquals('Stripe', V.DomainDetectedServices.Integrations[0].Name);
+    AssertEquals('stripe', V.DomainDetectedServices.Integrations[0].Key);
+    AssertEquals('Developer & Cloud', V.DomainDetectedServices.Integrations[0].Category);
+    AssertEquals(2, Length(V.DomainDetectedServices.Services));
+    AssertEquals('miro', V.DomainDetectedServices.Services[1].Key);
+
+    V := ZbValidationFromJson(HEAD + ',"domain_detected_services":{"integrations":[],"services":[]}}');
+    AssertTrue(V.HasDomainDetectedServices);
+    AssertEquals(0, Length(V.DomainDetectedServices.Integrations));
+    AssertEquals(0, Length(V.DomainDetectedServices.Services));
+
+    V := ZbValidationFromJson(HEAD + ',"domain_detected_services":null}');
+    AssertFalse(V.HasDomainDetectedServices);
+    AssertEquals(0, Length(V.DomainDetectedServices.Services));
+
+    V := ZbValidationFromJson(HEAD + '}');
+    AssertFalse(V.HasDomainDetectedServices);
+end;
+
+procedure TTestBulkJobs.TestDomainDetectedServicesRejectsWrongTypes;
+const
+    HEAD = '{"address":"a@example.com","status":"valid","domain_detected_services":';
+    BAD: array[0..5] of String = (
+        '"x"}', '[]}', '{"integrations":"x"}}', '{"services":{}}',
+        '{"services":["x"]}}', '{"integrations":[{"name":1}]}}'
+    );
+var
+    I: Integer;
+    Raised: Boolean;
+begin
+    for I := Low(BAD) to High(BAD) do
+    begin
+        Raised := False;
+        try
+            ZbValidationFromJson(HEAD + BAD[I]);
+        except
+            Raised := True;
+        end;
+        AssertTrue(Concat('should reject ', BAD[I]), Raised);
+    end;
 end;
 
 procedure TTestBulkJobs.TestCallbackUrlWithoutGreylistProcessingSendsNoRequest;
