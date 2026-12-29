@@ -1387,8 +1387,9 @@ end;
 
 procedure TTestBehaviour.TestActivityDaysAreDecimalTextOnly;
 const
-    BAD: array[0..3] of String = ('+5', ' 5', '$1F', '0x10');
+    BAD: array[0..6] of String = ('+5', ' 5', '$1F', '0x10', '+', '365++', '4294967297+');
 var
+    DaysText: String;
     I: Integer;
     Raised: Boolean;
 begin
@@ -1411,6 +1412,15 @@ begin
     AssertEquals(-1, ZbActivityData('a@example.com'));
     ZBMockResponse(200, '{"found":true,"active_in_days":"12"}', 'application/json');
     AssertEquals(12, ZbActivityData('a@example.com'));
+    { The live API caps the count. }
+    ZBMockResponse(200, '{"found":true,"active_in_days":"365+"}', 'application/json');
+    AssertEquals('capped', 365, ZbActivityData('a@example.com'));
+    ZBMockResponse(200, '{"found":true,"active_in_days":"365+"}', 'application/json');
+    AssertEquals('capped, with its text', 365, ZbActivityData('a@example.com', DaysText));
+    AssertEquals('365+', DaysText);
+    ZBMockResponse(200, '{"found":false,"active_in_days":null}', 'application/json');
+    AssertEquals('none, with its text', -1, ZbActivityData('a@example.com', DaysText));
+    AssertEquals('', DaysText);
 end;
 
 procedure TTestBehaviour.TestCreditsRaisesOnAMessageAlone;

@@ -11,7 +11,10 @@ uses
 function ZbGetCredits : Integer;
 function ZbGetApiUsage : TApiUsage; overload;
 function ZbGetApiUsage(StartDate, EndDate: TDate) : TApiUsage; overload;
-function ZbActivityData(Email: String): Integer;
+function ZbActivityData(Email: String): Integer; overload;
+{ DaysText is active_in_days as the API sent it, '' for none. The API caps the
+  count: '365+' gives 365 as the result and '365+' in DaysText. }
+function ZbActivityData(Email: String; out DaysText: String): Integer; overload;
 function ZbScoreEmail(Email: String): TZbScoreEmailResult;
 function ZbScoreEmailPost(Email: String): TZbScoreEmailResult;
 function ZbFindEmailByDomain(Domain, FirstName, MiddleName, LastName: String) : TZbFindEmailResponse; overload;
@@ -184,12 +187,20 @@ implementation
 
     function ZbActivityData(Email: String): Integer;
     var
+        DaysText: String;
+    begin
+        Result := ZbActivityData(Email, DaysText);
+    end;
+
+    function ZbActivityData(Email: String; out DaysText: String): Integer;
+    var
         UrlToAccess: String;
         ActiveInDaysString: String;
         response: TZbRequestResponse;
         error: ZbException;
         Json: TZbJson;
     begin
+        DaysText := '';
         UrlToAccess := Concat(ZbBaseUrl(ZbApiBaseURL), ENDPOINT_ACTIVITY_DATA);
         UrlToAccess := Concat(UrlToAccess, '?api_key=', EncodeParam(ZbApiKey));
         UrlToAccess := Concat(UrlToAccess, '&email=', EncodeParam(Email));
@@ -208,8 +219,12 @@ implementation
                     ActiveInDaysString := ''
                 else
                     ActiveInDaysString := Json.GetIntegerText('active_in_days');
+                DaysText := ActiveInDaysString;
                 if ActiveInDaysString <> '' then
                 begin
+                    { LIVE: the count is capped, and sent as '365+'. }
+                    if ActiveInDaysString[Length(ActiveInDaysString)] = '+' then
+                        SetLength(ActiveInDaysString, Length(ActiveInDaysString) - 1);
                     { As credits: StrToInt would take '+5', ' 5', '$1F' and
                       '0x10'. }
                     if not ZbIsIntegerText(ActiveInDaysString) then

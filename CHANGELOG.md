@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `ZbActivityData(Email, out DaysText)`: also gives the activity day count as the API sent it, such as `'180'` or `'365+'`.
+
+### Fixed
+
+- `ZbActivityData` raised a `ZbException` when the API answered `"active_in_days": "365+"`, which it does when it caps the count. The result is 365 for it.
+
 ## [4.1.0] - 2026-12-03
 
 ### Added

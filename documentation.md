@@ -26,7 +26,7 @@ The methods implemented in this library can raise `ZbException`.
 - __ZbGeneric__ - contains general purpose methods
     - `ZbGetCredits` (returns integer) - fetch account's credits
     - `ZbGetApiUsage` (returns `TApiUsage`) - fetch account's (overall or specific) API usage
-    - `ZbActivityData` (returns integer) - fetch the amount of days an email inbox has been active
+    - `ZbActivityData` (returns integer) - fetch the amount of days an email inbox has been active. The API caps the day count and answers `"365+"`: the result is then 365, and the overload with `out DaysText: String` gives the API's text
     - `ZbFindEmailByDomain` (returns `TZbFindEmailResponse`) - identifies and validates a person’s primary email address via domain
     - `ZbFindEmailByCompanyName` (returns `TZbFindEmailResponse`) - identifies and validates a person’s primary email address via company name
     - `ZbDomainSearchByDomain` (returns `TZbDomainSearchResponse`) - detects possible email address patterns used by a domain

@@ -2258,6 +2258,7 @@ var
   Warmup: TZbWarmupAddSendingAccountOptions;
   Form: TStringList;
   Url: String;
+  DaysText: String;
 
   procedure Expect(const Name: String; E: Exception);
   var
@@ -2306,6 +2307,7 @@ begin
     try ZbGetApiUsage; Expect('ZbGetApiUsage', nil); except on E: Exception do Expect('ZbGetApiUsage', E); end;
     try ZbGetApiUsage(EncodeDate(2024, 1, 1), EncodeDate(2024, 1, 2)); Expect('ZbGetApiUsage(dates)', nil); except on E: Exception do Expect('ZbGetApiUsage(dates)', E); end;
     try ZbActivityData('a@example.com'); Expect('ZbActivityData', nil); except on E: Exception do Expect('ZbActivityData', E); end;
+    try ZbActivityData('a@example.com', DaysText); Expect('ZbActivityData', nil); except on E: Exception do Expect('ZbActivityData', E); end;
     try ZbScoreEmail('a@example.com'); Expect('ZbScoreEmail', nil); except on E: Exception do Expect('ZbScoreEmail', E); end;
     try ZbScoreEmailPost('a@example.com'); Expect('ZbScoreEmailPost', nil); except on E: Exception do Expect('ZbScoreEmailPost', E); end;
     try ZbFindEmailByDomain('example.com', 'Ada', 'B', 'Lovelace'); Expect('ZbFindEmailByDomain', nil); except on E: Exception do Expect('ZbFindEmailByDomain', E); end;
