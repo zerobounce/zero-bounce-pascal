@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.2.0] - 2026-12-29
+
 ### Added
 
 - `ZbActivityData(Email, out DaysText)`: also gives the activity day count as the API sent it, such as `'180'` or `'365+'`.
@@ -279,7 +281,8 @@ Read the **Breaking** entries under Changed before upgrading. In short: call `ZB
 
 - Full Pascal/Delphi SDK: validation, batch, bulk, AI scoring, find email, domain search, credits, API usage, and activity data.
 
-[Unreleased]: https://github.com/zerobounce/zero-bounce-pascal/compare/v4.1.0...HEAD
+[Unreleased]: https://github.com/zerobounce/zero-bounce-pascal/compare/v4.2.0...HEAD
+[4.2.0]: https://github.com/zerobounce/zero-bounce-pascal/compare/v4.1.0...v4.2.0
 [4.1.0]: https://github.com/zerobounce/zero-bounce-pascal/compare/v4.0.0...v4.1.0
 [4.0.0]: https://github.com/zerobounce/zero-bounce-pascal/compare/v3.0.1...v4.0.0
 [3.0.1]: https://github.com/zerobounce/zero-bounce-pascal/compare/v3.0.0...v3.0.1
